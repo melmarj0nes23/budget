@@ -184,6 +184,19 @@ function matchesBarangay(text: string, barangayName: string): boolean {
   return false;
 }
 
+function extractYear(projectDate: string): string | null {
+  const m = projectDate.match(/\b(20\d{2})\b/);
+  return m ? m[1] : null;
+}
+
+function getGaaYearAmount(g: GaaProject, yr: string): number {
+  if (g.years && typeof g.years[yr] === 'number') return Number(g.years[yr]) || 0;
+  if (yr === '2024') return Number(g.fy2024Php) || 0;
+  if (yr === '2025') return Number(g.fy2025Php) || 0;
+  if (yr === '2026') return Number(g.fy2026Php) || 0;
+  return 0;
+}
+
 export default function BarangayProjectTracker({
   dpwhProjects,
 }: {
@@ -192,6 +205,7 @@ export default function BarangayProjectTracker({
   const { t } = useLanguage();
   const [national, setNational] = useState<NationalBudgetPayload | null>(null);
   const [selectedBarangay, setSelectedBarangay] = useState<string>('all');
+  const [selectedYear, setSelectedYear] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -207,17 +221,42 @@ export default function BarangayProjectTracker({
     };
   }, []);
 
+  const availableYears = useMemo(() => {
+    const years = new Set<string>();
+    if ((national?.hgab2027Projects || []).length > 0) years.add('2027');
+    for (const g of national?.gaaProjects || []) {
+      for (const [yr, amt] of Object.entries(g.years || {})) {
+        if (Number(amt) > 0) years.add(yr);
+      }
+      if (g.fy2024Php > 0) years.add('2024');
+      if (g.fy2025Php > 0) years.add('2025');
+      if (g.fy2026Php > 0) years.add('2026');
+    }
+    for (const d of dpwhProjects) {
+      const yr = extractYear(d.projectDate);
+      if (yr) years.add(yr);
+    }
+    return Array.from(years).sort((a, b) => Number(b) - Number(a));
+  }, [national, dpwhProjects]);
+
   const barangayCounts = useMemo(() => {
     const sorted = [...BARANGAYS_DATA].sort((a, b) => a.name.localeCompare(b.name));
     return sorted.map((b) => {
-      const hgabCount = (national?.hgab2027Projects || []).filter((p) =>
-        matchesBarangay(p.title, b.name)
-      ).length;
-      const gaaCount = (national?.gaaProjects || []).filter((g) =>
-        matchesBarangay(g.name, b.name)
+      const hgabCount =
+        selectedYear === 'all' || selectedYear === '2027'
+          ? (national?.hgab2027Projects || []).filter((p) =>
+              matchesBarangay(p.title, b.name)
+            ).length
+          : 0;
+      const gaaCount = (national?.gaaProjects || []).filter(
+        (g) =>
+          matchesBarangay(g.name, b.name) &&
+          (selectedYear === 'all' || getGaaYearAmount(g, selectedYear) > 0)
       ).length;
       const dpwhCount = dpwhProjects.filter(
-        (d) => matchesBarangay(d.barangay, b.name) || matchesBarangay(d.name, b.name)
+        (d) =>
+          (matchesBarangay(d.barangay, b.name) || matchesBarangay(d.name, b.name)) &&
+          (selectedYear === 'all' || extractYear(d.projectDate) === selectedYear)
       ).length;
       return {
         name: b.name,
@@ -225,7 +264,7 @@ export default function BarangayProjectTracker({
         total: hgabCount + gaaCount + dpwhCount,
       };
     });
-  }, [national, dpwhProjects]);
+  }, [national, dpwhProjects, selectedYear]);
 
   const filteredData = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -233,19 +272,29 @@ export default function BarangayProjectTracker({
       selectedBarangay === 'all' || matchesBarangay(text, selectedBarangay);
     const filterBySearch = (text: string) => !q || text.toLowerCase().includes(q);
 
-    const hgab = (national?.hgab2027Projects || []).filter(
-      (p) => filterByBrgy(p.title) && filterBySearch(`${p.title} ${p.program || ''}`)
-    );
+    const hgab =
+      selectedYear === 'all' || selectedYear === '2027'
+        ? (national?.hgab2027Projects || []).filter(
+            (p) => filterByBrgy(p.title) && filterBySearch(`${p.title} ${p.program || ''}`)
+          )
+        : [];
     const gaa = (national?.gaaProjects || []).filter(
-      (g) => filterByBrgy(g.name) && filterBySearch(`${g.name} ${g.department}`)
+      (g) =>
+        (selectedYear === 'all' || getGaaYearAmount(g, selectedYear) > 0) &&
+        filterByBrgy(g.name) &&
+        filterBySearch(`${g.name} ${g.department}`)
     );
     const dpwh = dpwhProjects.filter(
       (d) =>
+        (selectedYear === 'all' || extractYear(d.projectDate) === selectedYear) &&
         filterByBrgy(`${d.barangay} ${d.name}`) &&
         filterBySearch(`${d.name} ${d.barangay} ${d.category}`)
     );
 
     const gaaTotal = gaa.reduce((sum, g) => {
+      if (selectedYear !== 'all') {
+        return sum + getGaaYearAmount(g, selectedYear);
+      }
       if (g.years && Object.keys(g.years).length > 0) {
         return sum + Object.values(g.years).reduce((s, v) => s + (Number(v) || 0), 0);
       }
@@ -261,7 +310,7 @@ export default function BarangayProjectTracker({
       gaaTotal,
       hgabTotal,
     };
-  }, [national, dpwhProjects, selectedBarangay, searchQuery]);
+  }, [national, dpwhProjects, selectedBarangay, selectedYear, searchQuery]);
 
   return (
     <section id="barangay-tracker" className="py-12 max-md:py-8 bg-white">
@@ -276,7 +325,7 @@ export default function BarangayProjectTracker({
 
         {/* Filter Controls */}
         <div className="border border-ed-ink bg-ed-paper-2 p-5 mb-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
             <div>
               <label
                 htmlFor="tracker-barangay-select"
@@ -294,6 +343,28 @@ export default function BarangayProjectTracker({
                 {barangayCounts.map((b) => (
                   <option key={b.psgcCode} value={b.name}>
                     Brgy. {b.name} ({b.total} {b.total === 1 ? 'record' : 'records'})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="tracker-fy-select"
+                className="block font-mono-ed text-[11px] font-medium uppercase tracking-[0.12em] text-ed-ink-2 mb-1.5"
+              >
+                Fiscal Year
+              </label>
+              <select
+                id="tracker-fy-select"
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                className="w-full border border-ed-ink bg-white px-3.5 py-2 text-sm font-medium text-ed-ink focus:border-ed-navy focus:outline-none"
+              >
+                <option value="all">All Fiscal Years</option>
+                {availableYears.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr === '2027' ? 'FY 2027 (Proposed)' : `FY ${yr}`}
                   </option>
                 ))}
               </select>
@@ -348,6 +419,7 @@ export default function BarangayProjectTracker({
               type="button"
               onClick={() => {
                 setSelectedBarangay('all');
+                setSelectedYear('all');
                 setSearchQuery('');
               }}
               className="font-medium text-ed-navy bg-transparent border-0 p-0 cursor-pointer underline"
