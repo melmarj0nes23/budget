@@ -1723,14 +1723,12 @@ export default function BudgetPage() {
                       {proj.statusLabel}
                     </span>
                     <a
-                      href={proj.documentUrl || proj.citation.sourceUrl}
+                      href={`https://transparency.dpwh.gov.ph/?project=${encodeURIComponent(proj.id)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:underline"
                     >
-                      {proj.documentUrl && proj.documentUrl.toLowerCase().endsWith('.pdf')
-                        ? 'DPWH Document (PDF)'
-                        : 'DPWH Submission Record'}{' '}
+                      DPWH Transparency Portal{' '}
                       <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
                     </a>
                   </div>

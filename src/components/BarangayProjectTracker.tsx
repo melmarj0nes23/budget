@@ -485,8 +485,9 @@ export default function BarangayProjectTracker({
                 (g.fy2026Php > 0 ? '2026' : g.fy2025Php > 0 ? '2025' : '2024');
               const gaaApiUrl = `https://budget.bettergov.ph/api/v1/gaa/search?q=Alcala%2C%20Pangasinan&year=${latestYr}&limit=100`;
               const matchedDpwh = findMatchingDpwh(g, dpwhProjects);
-              const dpwhUrl = matchedDpwh?.documentUrl || matchedDpwh?.citation.sourceUrl;
-              const isPdf = Boolean(dpwhUrl && dpwhUrl.toLowerCase().endsWith('.pdf'));
+              const dpwhUrl = matchedDpwh
+                ? `https://transparency.dpwh.gov.ph/?project=${encodeURIComponent(matchedDpwh.id)}`
+                : null;
               return (
                 <article
                   key={`gaa-${g.famKey}`}
@@ -510,15 +511,15 @@ export default function BarangayProjectTracker({
                     <div className="font-mono-ed text-xs sm:text-sm font-semibold text-ed-navy tabular-nums">
                       {years}
                     </div>
-                    {dpwhUrl && isPdf && matchedDpwh ? (
+                    {dpwhUrl && matchedDpwh ? (
                       <a
                         href={dpwhUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 border border-ed-ink px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 no-underline"
                       >
-                        <i className="bi bi-file-earmark-pdf" aria-hidden="true" />
-                        <span>DPWH PDF ({matchedDpwh.id})</span>
+                        <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+                        <span>DPWH ({matchedDpwh.id})</span>
                       </a>
                     ) : (
                       <a
@@ -573,24 +574,15 @@ export default function BarangayProjectTracker({
                   <span className="font-mono-ed text-xs font-medium text-ed-ink-2">
                     {d.projectDate}
                   </span>
-                  {(d.documentUrl || d.citation.sourceUrl) && (
-                    <a
-                      href={d.documentUrl || d.citation.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 border border-ed-ink px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 no-underline"
-                    >
-                      <i
-                        className={`bi ${(d.documentUrl || '').toLowerCase().endsWith('.pdf') ? 'bi-file-earmark-pdf' : 'bi-box-arrow-up-right'}`}
-                        aria-hidden="true"
-                      />
-                      <span>
-                        {(d.documentUrl || '').toLowerCase().endsWith('.pdf')
-                          ? 'PDF'
-                          : 'DPWH Record'}
-                      </span>
-                    </a>
-                  )}
+                  <a
+                    href={`https://transparency.dpwh.gov.ph/?project=${encodeURIComponent(d.id)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 border border-ed-ink px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 no-underline"
+                  >
+                    <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+                    <span>DPWH Record</span>
+                  </a>
                 </div>
               </article>
             ))}
