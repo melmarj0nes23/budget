@@ -345,11 +345,45 @@ export default function BarangayProjectTracker({
     }, 0);
     const hgabTotal = hgab.reduce((sum, p) => sum + (p.housePhp || p.nepPhp || 0), 0);
 
+    type CombinedTrackerItem =
+      | { kind: 'hgab'; sortYear: number; sortDate: string; sortAmount: number; item: HgabProject }
+      | { kind: 'gaa'; sortYear: number; sortDate: string; sortAmount: number; item: GaaProject }
+      | { kind: 'dpwh'; sortYear: number; sortDate: string; sortAmount: number; item: InfrastructureProject };
+
+    const combined: CombinedTrackerItem[] = [
+      ...hgab.map((item) => ({
+        kind: 'hgab' as const,
+        sortYear: 2027,
+        sortDate: '',
+        sortAmount: item.housePhp ?? item.nepPhp ?? 0,
+        item,
+      })),
+      ...gaa.map((item) => {
+        const yr = selectedYear !== 'all' ? Number(selectedYear) : getGaaLatestYear(item);
+        return {
+          kind: 'gaa' as const,
+          sortYear: yr,
+          sortDate: '',
+          sortAmount: getGaaYearAmount(item, String(yr)),
+          item,
+        };
+      }),
+      ...dpwh.map((item) => ({
+        kind: 'dpwh' as const,
+        sortYear: Number(extractYear(item.projectDate) || 0),
+        sortDate: item.ntpDate || '',
+        sortAmount: item.contractCost ?? item.abcAmount ?? item.gaaAllocation ?? 0,
+        item,
+      })),
+    ].sort((a, b) => {
+      if (b.sortYear !== a.sortYear) return b.sortYear - a.sortYear;
+      if (b.sortDate !== a.sortDate) return b.sortDate.localeCompare(a.sortDate);
+      return b.sortAmount - a.sortAmount;
+    });
+
     return {
-      hgab,
-      gaa,
-      dpwh,
-      totalRecords: hgab.length + gaa.length + dpwh.length,
+      combined,
+      totalRecords: combined.length,
       gaaTotal,
       hgabTotal,
     };
@@ -473,157 +507,164 @@ export default function BarangayProjectTracker({
           </div>
         ) : (
           <div className="border border-ed-ink divide-y divide-ed-rule bg-white">
-            {filteredData.hgab.map((p) => (
-              <article
-                key={`hgab-${p.id}`}
-                className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-ed-paper-2/60 transition-colors"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                    <Flag variant="red">
-                      FY 2027 {p.dataset === 'fmr' ? 'FMR' : 'DPWH'}
-                    </Flag>
-                    <Flag variant="outline">{p.statusLabel}</Flag>
-                  </div>
-                  <h3 className="m-0 font-serif-ed text-base font-semibold text-ed-ink leading-snug">
-                    {p.title}
-                  </h3>
-                </div>
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                  <span className="font-mono-ed text-sm sm:text-base font-semibold text-ed-ink tabular-nums">
-                    {formatPhp(p.housePhp ?? p.nepPhp)}
-                  </span>
-                  {p.housePdfUrl && (
-                    <a
-                      href={p.housePdfUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 border border-ed-ink px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 no-underline"
-                    >
-                      <i className="bi bi-file-earmark-pdf" aria-hidden="true" />
-                      <span>PDF</span>
-                    </a>
-                  )}
-                </div>
-              </article>
-            ))}
+            {filteredData.combined.map((entry) => {
+              if (entry.kind === 'hgab') {
+                const p = entry.item;
+                return (
+                  <article
+                    key={`hgab-${p.id}`}
+                    className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-ed-paper-2/60 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                        <Flag variant="red">
+                          FY 2027 {p.dataset === 'fmr' ? 'FMR' : 'DPWH'}
+                        </Flag>
+                        <Flag variant="outline">{p.statusLabel}</Flag>
+                      </div>
+                      <h3 className="m-0 font-serif-ed text-base font-semibold text-ed-ink leading-snug">
+                        {p.title}
+                      </h3>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      <span className="font-mono-ed text-sm sm:text-base font-semibold text-ed-ink tabular-nums">
+                        {formatPhp(p.housePhp ?? p.nepPhp)}
+                      </span>
+                      {p.housePdfUrl && (
+                        <a
+                          href={p.housePdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 border border-ed-ink px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 no-underline"
+                        >
+                          <i className="bi bi-file-earmark-pdf" aria-hidden="true" />
+                          <span>PDF</span>
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                );
+              }
 
-            {filteredData.gaa.map((g) => {
-              const yearEntries =
-                g.years && Object.keys(g.years).length > 0
-                  ? Object.entries(g.years)
-                      .filter(([, amt]) => Number(amt) > 0)
-                      .sort(([a], [b]) => Number(a) - Number(b))
-                      .map(([yr, amt]) => `FY${yr.slice(-2)}: ${formatPhp(Number(amt))}`)
-                  : [
-                      g.fy2024Php > 0 ? `FY24: ${formatPhp(g.fy2024Php)}` : null,
-                      g.fy2025Php > 0 ? `FY25: ${formatPhp(g.fy2025Php)}` : null,
-                      g.fy2026Php > 0 ? `FY26: ${formatPhp(g.fy2026Php)}` : null,
-                    ].filter(Boolean);
-              const years = yearEntries.join(' · ');
-              const latestYr =
-                Object.entries(g.years || {})
-                  .filter(([, amt]) => Number(amt) > 0)
-                  .sort(([a], [b]) => Number(b) - Number(a))[0]?.[0] ||
-                (g.fy2026Php > 0 ? '2026' : g.fy2025Php > 0 ? '2025' : '2024');
-              const gaaApiUrl = `https://budget.bettergov.ph/api/v1/gaa/search?q=Alcala%2C%20Pangasinan&year=${latestYr}&limit=100`;
-              const matchedDpwh = findMatchingDpwh(g, dpwhProjects);
+              if (entry.kind === 'gaa') {
+                const g = entry.item;
+                const yearEntries =
+                  g.years && Object.keys(g.years).length > 0
+                    ? Object.entries(g.years)
+                        .filter(([, amt]) => Number(amt) > 0)
+                        .sort(([a], [b]) => Number(a) - Number(b))
+                        .map(([yr, amt]) => `FY${yr.slice(-2)}: ${formatPhp(Number(amt))}`)
+                    : [
+                        g.fy2024Php > 0 ? `FY24: ${formatPhp(g.fy2024Php)}` : null,
+                        g.fy2025Php > 0 ? `FY25: ${formatPhp(g.fy2025Php)}` : null,
+                        g.fy2026Php > 0 ? `FY26: ${formatPhp(g.fy2026Php)}` : null,
+                      ].filter(Boolean);
+                const years = yearEntries.join(' · ');
+                const latestYr =
+                  Object.entries(g.years || {})
+                    .filter(([, amt]) => Number(amt) > 0)
+                    .sort(([a], [b]) => Number(b) - Number(a))[0]?.[0] ||
+                  (g.fy2026Php > 0 ? '2026' : g.fy2025Php > 0 ? '2025' : '2024');
+                const gaaApiUrl = `https://budget.bettergov.ph/api/v1/gaa/search?q=Alcala%2C%20Pangasinan&year=${latestYr}&limit=100`;
+                const matchedDpwh = findMatchingDpwh(g, dpwhProjects);
+                return (
+                  <article
+                    key={`gaa-${g.famKey}`}
+                    className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-ed-paper-2/60 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                        <Flag variant="navy">{t('tracker-gaa-badge')}</Flag>
+                        {matchedDpwh && (
+                          <Flag variant="outline">
+                            {t('tracker-matched-dpwh')} {matchedDpwh.id}
+                          </Flag>
+                        )}
+                      </div>
+                      <h3 className="m-0 font-serif-ed text-base font-semibold text-ed-ink leading-snug">
+                        {g.name}
+                      </h3>
+                      <p className="m-0 mt-1 text-xs text-ed-ink-3">{g.department}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      <div className="font-mono-ed text-xs sm:text-sm font-semibold text-ed-navy tabular-nums">
+                        {years}
+                      </div>
+                      {matchedDpwh ? (
+                        <button
+                          type="button"
+                          onClick={() => openDpwhPopup(matchedDpwh.id)}
+                          className="inline-flex items-center gap-1 border border-ed-ink bg-white px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 cursor-pointer"
+                        >
+                          <i className="bi bi-window" aria-hidden="true" />
+                          <span>DPWH ({matchedDpwh.id})</span>
+                        </button>
+                      ) : (
+                        <a
+                          href={gaaApiUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 border border-ed-rule-strong px-2.5 py-1 font-mono-ed text-[11px] text-ed-ink-2 no-underline hover:border-ed-ink hover:text-ed-navy"
+                          title="Direct BetterGov GAA API JSON record used to populate this entry"
+                        >
+                          <i className="bi bi-filetype-json" aria-hidden="true" />
+                          <span>GAA API Record</span>
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                );
+              }
+
+              const d = entry.item;
               return (
                 <article
-                  key={`gaa-${g.famKey}`}
+                  key={`dpwh-${d.id}`}
                   className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-ed-paper-2/60 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                      <Flag variant="navy">{t('tracker-gaa-badge')}</Flag>
-                      {matchedDpwh && (
-                        <Flag variant="outline">
-                          {t('tracker-matched-dpwh')} {matchedDpwh.id}
+                      <Flag variant="outline">
+                        DPWH {d.id} · {d.category}
+                      </Flag>
+                      <span className="font-mono-ed text-[11px] text-ed-ink-3">{d.barangay}</span>
+                      {d.evidenceStatus && (
+                        <Flag
+                          variant={
+                            d.evidenceStatus === 'Documentary discrepancy'
+                              ? 'red'
+                              : d.evidenceStatus === 'Corroborated implementation'
+                                ? 'navy'
+                                : 'outline'
+                          }
+                        >
+                          {d.evidenceStatus}
                         </Flag>
                       )}
                     </div>
                     <h3 className="m-0 font-serif-ed text-base font-semibold text-ed-ink leading-snug">
-                      {g.name}
+                      {d.name}
                     </h3>
-                    <p className="m-0 mt-1 text-xs text-ed-ink-3">{g.department}</p>
+                    <p className="m-0 mt-1 text-xs text-ed-ink-3">
+                      {d.contractor} · {d.statusLabel}
+                    </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <div className="font-mono-ed text-xs sm:text-sm font-semibold text-ed-navy tabular-nums">
-                      {years}
-                    </div>
-                    {matchedDpwh ? (
-                      <button
-                        type="button"
-                        onClick={() => openDpwhPopup(matchedDpwh.id)}
-                        className="inline-flex items-center gap-1 border border-ed-ink bg-white px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 cursor-pointer"
-                      >
-                        <i className="bi bi-window" aria-hidden="true" />
-                        <span>DPWH ({matchedDpwh.id})</span>
-                      </button>
-                    ) : (
-                      <a
-                        href={gaaApiUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 border border-ed-rule-strong px-2.5 py-1 font-mono-ed text-[11px] text-ed-ink-2 no-underline hover:border-ed-ink hover:text-ed-navy"
-                        title="Direct BetterGov GAA API JSON record used to populate this entry"
-                      >
-                        <i className="bi bi-filetype-json" aria-hidden="true" />
-                        <span>GAA API Record</span>
-                      </a>
-                    )}
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    <span className="font-mono-ed text-xs font-medium text-ed-ink-2">
+                      {d.projectDate}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openDpwhPopup(d.id)}
+                      className="inline-flex items-center gap-1 border border-ed-ink bg-white px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 cursor-pointer"
+                    >
+                      <i className="bi bi-window" aria-hidden="true" />
+                      <span>DPWH Record</span>
+                    </button>
                   </div>
                 </article>
               );
             })}
-
-            {filteredData.dpwh.map((d) => (
-              <article
-                key={`dpwh-${d.id}`}
-                className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-ed-paper-2/60 transition-colors"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                    <Flag variant="outline">
-                      DPWH {d.id} · {d.category}
-                    </Flag>
-                    <span className="font-mono-ed text-[11px] text-ed-ink-3">{d.barangay}</span>
-                    {d.evidenceStatus && (
-                      <Flag
-                        variant={
-                          d.evidenceStatus === 'Documentary discrepancy'
-                            ? 'red'
-                            : d.evidenceStatus === 'Corroborated implementation'
-                              ? 'navy'
-                              : 'outline'
-                        }
-                      >
-                        {d.evidenceStatus}
-                      </Flag>
-                    )}
-                  </div>
-                  <h3 className="m-0 font-serif-ed text-base font-semibold text-ed-ink leading-snug">
-                    {d.name}
-                  </h3>
-                  <p className="m-0 mt-1 text-xs text-ed-ink-3">
-                    {d.contractor} · {d.statusLabel}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                  <span className="font-mono-ed text-xs font-medium text-ed-ink-2">
-                    {d.projectDate}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => openDpwhPopup(d.id)}
-                    className="inline-flex items-center gap-1 border border-ed-ink bg-white px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 cursor-pointer"
-                  >
-                    <i className="bi bi-window" aria-hidden="true" />
-                    <span>DPWH Record</span>
-                  </button>
-                </div>
-              </article>
-            ))}
           </div>
         )}
       </Container>
