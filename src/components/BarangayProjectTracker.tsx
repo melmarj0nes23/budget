@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BARANGAYS_DATA } from '../data/municipalInfo';
+import DpwhContractModal from './DpwhContractModal';
 import Container from './v2/ui/Container';
 import Eyebrow from './v2/ui/Eyebrow';
 import Flag from './v2/ui/Flag';
@@ -207,6 +208,7 @@ export default function BarangayProjectTracker({
   const [selectedBarangay, setSelectedBarangay] = useState<string>('all');
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedContract, setSelectedContract] = useState<InfrastructureProject | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -485,9 +487,6 @@ export default function BarangayProjectTracker({
                 (g.fy2026Php > 0 ? '2026' : g.fy2025Php > 0 ? '2025' : '2024');
               const gaaApiUrl = `https://budget.bettergov.ph/api/v1/gaa/search?q=Alcala%2C%20Pangasinan&year=${latestYr}&limit=100`;
               const matchedDpwh = findMatchingDpwh(g, dpwhProjects);
-              const dpwhUrl = matchedDpwh
-                ? `https://transparency.dpwh.gov.ph/?project=${encodeURIComponent(matchedDpwh.id)}`
-                : null;
               return (
                 <article
                   key={`gaa-${g.famKey}`}
@@ -511,16 +510,15 @@ export default function BarangayProjectTracker({
                     <div className="font-mono-ed text-xs sm:text-sm font-semibold text-ed-navy tabular-nums">
                       {years}
                     </div>
-                    {dpwhUrl && matchedDpwh ? (
-                      <a
-                        href={dpwhUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 border border-ed-ink px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 no-underline"
+                    {matchedDpwh ? (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedContract(matchedDpwh)}
+                        className="inline-flex items-center gap-1 border border-ed-ink bg-white px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 cursor-pointer"
                       >
-                        <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+                        <i className="bi bi-file-earmark-text" aria-hidden="true" />
                         <span>DPWH ({matchedDpwh.id})</span>
-                      </a>
+                      </button>
                     ) : (
                       <a
                         href={gaaApiUrl}
@@ -574,21 +572,24 @@ export default function BarangayProjectTracker({
                   <span className="font-mono-ed text-xs font-medium text-ed-ink-2">
                     {d.projectDate}
                   </span>
-                  <a
-                    href={`https://transparency.dpwh.gov.ph/?project=${encodeURIComponent(d.id)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 border border-ed-ink px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 no-underline"
+                  <button
+                    type="button"
+                    onClick={() => setSelectedContract(d)}
+                    className="inline-flex items-center gap-1 border border-ed-ink bg-white px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 cursor-pointer"
                   >
-                    <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+                    <i className="bi bi-file-earmark-text" aria-hidden="true" />
                     <span>DPWH Record</span>
-                  </a>
+                  </button>
                 </div>
               </article>
             ))}
           </div>
         )}
       </Container>
+      <DpwhContractModal
+        project={selectedContract}
+        onClose={() => setSelectedContract(null)}
+      />
     </section>
   );
 }

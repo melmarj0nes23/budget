@@ -8,6 +8,7 @@ import Flag from '../components/v2/ui/Flag';
 import SectionHeader from '../components/v2/ui/SectionHeader';
 import { useLanguage } from '../contexts/LanguageContext';
 import BarangayProjectTracker from '../components/BarangayProjectTracker';
+import DpwhContractModal from '../components/DpwhContractModal';
 import RegionalBudgetSection from '../components/RegionalBudgetSection';
 import { SourceCitationBox, VerificationBadge } from '../components/VerificationBadge';
 import { BARANGAYS_DATA } from '../data/municipalInfo';
@@ -179,6 +180,7 @@ export default function BudgetPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [nationalPayload, setNationalPayload] = useState<NationalBudgetPayload | null>(null);
   const [distYear, setDistYear] = useState<DistributionYear>('all');
+  const [selectedContract, setSelectedContract] = useState<InfrastructureProject | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1722,15 +1724,14 @@ export default function BudgetPage() {
                     <span className="font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-ink-2">
                       {proj.statusLabel}
                     </span>
-                    <a
-                      href={`https://transparency.dpwh.gov.ph/?project=${encodeURIComponent(proj.id)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:underline"
+                    <button
+                      type="button"
+                      onClick={() => setSelectedContract(proj)}
+                      className="font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:underline bg-transparent border-0 p-0 cursor-pointer"
                     >
-                      DPWH Transparency Portal{' '}
-                      <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
-                    </a>
+                      View Contract Details{' '}
+                      <i className="bi bi-file-earmark-text" aria-hidden="true" />
+                    </button>
                   </div>
                 </article>
               ))}
@@ -1745,6 +1746,11 @@ export default function BudgetPage() {
       )}
 
       {activeTab === 'regional' && <RegionalBudgetSection />}
+
+      <DpwhContractModal
+        project={selectedContract}
+        onClose={() => setSelectedContract(null)}
+      />
     </Layout>
   );
 }
