@@ -347,16 +347,29 @@ export default function BudgetPage() {
 
   const filteredProjects = useMemo(() => {
     const q = projectSearch.trim().toLowerCase();
-    return infrastructureProjects.filter((p) => {
-      if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
-      if (!q) return true;
-      return (
-        p.id.toLowerCase().includes(q) ||
-        p.name.toLowerCase().includes(q) ||
-        p.barangay.toLowerCase().includes(q) ||
-        p.contractor.toLowerCase().includes(q)
-      );
-    });
+    const getYear = (projectDate: string) => {
+      const m = projectDate.match(/\b(20\d{2})\b/);
+      return m ? Number(m[1]) : 0;
+    };
+    return infrastructureProjects
+      .filter((p) => {
+        if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
+        if (!q) return true;
+        return (
+          p.id.toLowerCase().includes(q) ||
+          p.name.toLowerCase().includes(q) ||
+          p.barangay.toLowerCase().includes(q) ||
+          p.contractor.toLowerCase().includes(q)
+        );
+      })
+      .slice()
+      .sort((a, b) => {
+        const yrDiff = getYear(b.projectDate) - getYear(a.projectDate);
+        if (yrDiff !== 0) return yrDiff;
+        const ntpDiff = (b.ntpDate || '').localeCompare(a.ntpDate || '');
+        if (ntpDiff !== 0) return ntpDiff;
+        return b.id.localeCompare(a.id);
+      });
   }, [infrastructureProjects, projectSearch, selectedCategory]);
 
   const totalVerifiedContractValue = useMemo(() => {

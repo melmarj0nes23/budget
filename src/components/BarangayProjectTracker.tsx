@@ -198,6 +198,18 @@ function getGaaYearAmount(g: GaaProject, yr: string): number {
   return 0;
 }
 
+function getGaaLatestYear(g: GaaProject): number {
+  const yrs = Object.entries(g.years || {})
+    .filter(([, amt]) => Number(amt) > 0)
+    .map(([yr]) => Number(yr))
+    .filter((n) => !Number.isNaN(n));
+  if (yrs.length > 0) return Math.max(...yrs);
+  if (g.fy2026Php > 0) return 2026;
+  if (g.fy2025Php > 0) return 2025;
+  if (g.fy2024Php > 0) return 2024;
+  return 0;
+}
+
 export default function BarangayProjectTracker({
   dpwhProjects,
 }: {
@@ -273,24 +285,54 @@ export default function BarangayProjectTracker({
       selectedBarangay === 'all' || matchesBarangay(text, selectedBarangay);
     const filterBySearch = (text: string) => !q || text.toLowerCase().includes(q);
 
-    const hgab =
+    const hgab = (
       selectedYear === 'all' || selectedYear === '2027'
         ? (national?.hgab2027Projects || []).filter(
             (p) => filterByBrgy(p.title) && filterBySearch(`${p.title} ${p.program || ''}`)
           )
-        : [];
-    const gaa = (national?.gaaProjects || []).filter(
-      (g) =>
-        (selectedYear === 'all' || getGaaYearAmount(g, selectedYear) > 0) &&
-        filterByBrgy(g.name) &&
-        filterBySearch(`${g.name} ${g.department}`)
-    );
-    const dpwh = dpwhProjects.filter(
-      (d) =>
-        (selectedYear === 'all' || extractYear(d.projectDate) === selectedYear) &&
-        filterByBrgy(`${d.barangay} ${d.name}`) &&
-        filterBySearch(`${d.name} ${d.barangay} ${d.category}`)
-    );
+        : []
+    )
+      .slice()
+      .sort((a, b) => (b.housePhp ?? b.nepPhp ?? 0) - (a.housePhp ?? a.nepPhp ?? 0));
+
+    const gaa = (national?.gaaProjects || [])
+      .filter(
+        (g) =>
+          (selectedYear === 'all' || getGaaYearAmount(g, selectedYear) > 0) &&
+          filterByBrgy(g.name) &&
+          filterBySearch(`${g.name} ${g.department}`)
+      )
+      .slice()
+      .sort((a, b) => {
+        const yrDiff = getGaaLatestYear(b) - getGaaLatestYear(a);
+        if (yrDiff !== 0) return yrDiff;
+        const amtA =
+          selectedYear !== 'all'
+            ? getGaaYearAmount(a, selectedYear)
+            : getGaaYearAmount(a, String(getGaaLatestYear(a)));
+        const amtB =
+          selectedYear !== 'all'
+            ? getGaaYearAmount(b, selectedYear)
+            : getGaaYearAmount(b, String(getGaaLatestYear(b)));
+        return amtB - amtA;
+      });
+
+    const dpwh = dpwhProjects
+      .filter(
+        (d) =>
+          (selectedYear === 'all' || extractYear(d.projectDate) === selectedYear) &&
+          filterByBrgy(`${d.barangay} ${d.name}`) &&
+          filterBySearch(`${d.name} ${d.barangay} ${d.category}`)
+      )
+      .slice()
+      .sort((a, b) => {
+        const yrDiff =
+          Number(extractYear(b.projectDate) || 0) - Number(extractYear(a.projectDate) || 0);
+        if (yrDiff !== 0) return yrDiff;
+        const ntpDiff = (b.ntpDate || '').localeCompare(a.ntpDate || '');
+        if (ntpDiff !== 0) return ntpDiff;
+        return b.id.localeCompare(a.id);
+      });
 
     const gaaTotal = gaa.reduce((sum, g) => {
       if (selectedYear !== 'all') {
