@@ -8,8 +8,8 @@ import Flag from '../components/v2/ui/Flag';
 import SectionHeader from '../components/v2/ui/SectionHeader';
 import { useLanguage } from '../contexts/LanguageContext';
 import BarangayProjectTracker from '../components/BarangayProjectTracker';
-import DpwhContractModal from '../components/DpwhContractModal';
 import RegionalBudgetSection from '../components/RegionalBudgetSection';
+import { openDpwhPopup } from '../lib/utils';
 import { SourceCitationBox, VerificationBadge } from '../components/VerificationBadge';
 import { BARANGAYS_DATA } from '../data/municipalInfo';
 import { BUDGET_RECORDS, INFRASTRUCTURE_PROJECTS } from '../data/transparencyData';
@@ -180,7 +180,6 @@ export default function BudgetPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [nationalPayload, setNationalPayload] = useState<NationalBudgetPayload | null>(null);
   const [distYear, setDistYear] = useState<DistributionYear>('all');
-  const [selectedContract, setSelectedContract] = useState<InfrastructureProject | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1726,11 +1725,11 @@ export default function BudgetPage() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setSelectedContract(proj)}
+                      onClick={() => openDpwhPopup(proj.id)}
                       className="font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:underline bg-transparent border-0 p-0 cursor-pointer"
                     >
-                      View Contract Details{' '}
-                      <i className="bi bi-file-earmark-text" aria-hidden="true" />
+                      DPWH Transparency Portal{' '}
+                      <i className="bi bi-window" aria-hidden="true" />
                     </button>
                   </div>
                 </article>
@@ -1746,11 +1745,6 @@ export default function BudgetPage() {
       )}
 
       {activeTab === 'regional' && <RegionalBudgetSection />}
-
-      <DpwhContractModal
-        project={selectedContract}
-        onClose={() => setSelectedContract(null)}
-      />
     </Layout>
   );
 }

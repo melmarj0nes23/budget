@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BARANGAYS_DATA } from '../data/municipalInfo';
-import DpwhContractModal from './DpwhContractModal';
+import { openDpwhPopup } from '../lib/utils';
 import Container from './v2/ui/Container';
 import Eyebrow from './v2/ui/Eyebrow';
 import Flag from './v2/ui/Flag';
@@ -208,7 +208,6 @@ export default function BarangayProjectTracker({
   const [selectedBarangay, setSelectedBarangay] = useState<string>('all');
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedContract, setSelectedContract] = useState<InfrastructureProject | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -513,10 +512,10 @@ export default function BarangayProjectTracker({
                     {matchedDpwh ? (
                       <button
                         type="button"
-                        onClick={() => setSelectedContract(matchedDpwh)}
+                        onClick={() => openDpwhPopup(matchedDpwh.id)}
                         className="inline-flex items-center gap-1 border border-ed-ink bg-white px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 cursor-pointer"
                       >
-                        <i className="bi bi-file-earmark-text" aria-hidden="true" />
+                        <i className="bi bi-window" aria-hidden="true" />
                         <span>DPWH ({matchedDpwh.id})</span>
                       </button>
                     ) : (
@@ -574,10 +573,10 @@ export default function BarangayProjectTracker({
                   </span>
                   <button
                     type="button"
-                    onClick={() => setSelectedContract(d)}
+                    onClick={() => openDpwhPopup(d.id)}
                     className="inline-flex items-center gap-1 border border-ed-ink bg-white px-2.5 py-1 font-mono-ed text-[11px] font-medium uppercase tracking-[0.08em] text-ed-navy hover:bg-ed-paper-2 cursor-pointer"
                   >
-                    <i className="bi bi-file-earmark-text" aria-hidden="true" />
+                    <i className="bi bi-window" aria-hidden="true" />
                     <span>DPWH Record</span>
                   </button>
                 </div>
@@ -586,10 +585,6 @@ export default function BarangayProjectTracker({
           </div>
         )}
       </Container>
-      <DpwhContractModal
-        project={selectedContract}
-        onClose={() => setSelectedContract(null)}
-      />
     </section>
   );
 }
