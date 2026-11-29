@@ -47,9 +47,38 @@ function normalizeProjectText(text: string): string {
     .toLowerCase()
     .replace(/san pedo ili|san pedro 2i/g, 'san pedro ili')
     .replace(/pinadangan east/g, 'pindangan east')
+    .replace(/multi\s*-?\s*purpose/g, 'multipurpose')
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+const MATCH_STOP_WORDS = new Set([
+  'of',
+  'the',
+  'and',
+  'in',
+  'at',
+  'to',
+  'for',
+  'with',
+  'w',
+  'brgy',
+  'barangay',
+  'alcala',
+  'pangasinan',
+  'construction',
+  'rehabilitation',
+  'repair',
+  'improvement',
+  'concreting',
+  'building',
+]);
+
+function significantTokens(text: string): string[] {
+  return normalizeProjectText(text)
+    .split(' ')
+    .filter((w) => w.length > 2 && !MATCH_STOP_WORDS.has(w));
 }
 
 function findMatchingDpwh(
@@ -57,11 +86,16 @@ function findMatchingDpwh(
   dpwhProjects: InfrastructureProject[]
 ): InfrastructureProject | undefined {
   const gNorm = normalizeProjectText(g.name);
+  const gTokens = new Set(significantTokens(g.name));
   const gYears = Object.entries(g.years || {})
     .filter(([, v]) => Number(v) > 0)
     .map(([yr, amt]) => ({ yr, amt: Number(amt) }));
 
   return dpwhProjects.find((d) => {
+    if ((d.fundingSource || '').toLowerCase().includes('non-standalone gaa')) {
+      return false;
+    }
+
     const dNorm = normalizeProjectText(`${d.name} ${d.barangay}`);
     const dYearMatch = d.projectDate.match(/\b(20\d{2})\b/);
     const dYear = dYearMatch ? dYearMatch[1] : null;
@@ -75,32 +109,58 @@ function findMatchingDpwh(
     }
 
     const brgy = normalizeProjectText(d.barangay);
-    if (brgy && brgy !== 'municipal wide' && !brgy.includes('agno river')) {
+    const isMunicipalWide =
+      !brgy || brgy.includes('municipal wide') || brgy.includes('agno river');
+    if (isMunicipalWide) {
+      if (!d.gaaAllocation) return false;
+    } else {
       const brgyParts = brgy.split(' ').filter((w) => w.length > 2);
       const hasBrgy = brgyParts.every((part) => gNorm.includes(part));
       if (!hasBrgy) return false;
     }
 
-    // Disambiguate projects in the same barangay and year (e.g. school covered court vs barangay MPB)
+    // Disambiguate projects in the same barangay and year
     const keywords = [
       'covered court',
       'elementary school',
+      'national high school',
       'integrated school',
       'central school',
+      'school building',
       'fmr',
       'road',
       'flood control',
+      'earthdike',
+      'riverbank',
+      'river bank',
+      'revetment',
       'drainage',
       'evacuation',
       'senior citizens',
       'day care',
+      'multipurpose',
+      'bridge',
     ];
     for (const kw of keywords) {
       if (dNorm.includes(kw) && !gNorm.includes(kw)) {
         if (kw === 'road' && gNorm.includes('fmr')) continue;
         return false;
       }
+      if (gNorm.includes(kw) && !dNorm.includes(kw)) {
+        if (kw === 'road' && dNorm.includes('fmr')) continue;
+        if (kw === 'covered court' && dNorm.includes('multipurpose')) continue;
+        return false;
+      }
     }
+
+    if (!d.gaaAllocation) {
+      const dTokens = significantTokens(d.name);
+      const overlap = dTokens.filter((token) => gTokens.has(token)).length;
+      if (overlap < Math.max(2, Math.ceil(dTokens.length * 0.5))) {
+        return false;
+      }
+    }
+
     return true;
   });
 }
