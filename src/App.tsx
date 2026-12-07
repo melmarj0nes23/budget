@@ -88,6 +88,7 @@ export default function App() {
               <Route path="/procurement" element={<BudgetPage />} />
               <Route path="/contracts" element={<BudgetPage />} />
               <Route path="/transparency" element={<BudgetPage />} />
+              <Route path="/observations" element={<BudgetPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </BrowserRouter>

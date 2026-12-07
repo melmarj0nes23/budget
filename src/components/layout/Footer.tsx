@@ -112,7 +112,8 @@ export default function Footer() {
     { label: 'COA Audits (2017–2025)', href: '/coa-audits' },
     { label: 'PhilGEPS Procurement', href: '/procurement' },
     { label: 'DPWH Contracts', href: '/contracts' },
-    { label: 'Project Transparency', href: '/transparency' },
+    { label: 'GAA & NEP Explorer', href: '/transparency' },
+    { label: 'Budget Observations', href: '/observations' },
     { label: 'Main Portal (betteralcala.org)', href: 'https://betteralcala.org/', external: true },
   ];
 

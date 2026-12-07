@@ -15,7 +15,7 @@ type NavItem = {
 };
 
 const navItemBase =
-  'inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-3 font-serif-ed text-[15px] font-semibold text-ed-ink-2 no-underline transition-colors hover:bg-ed-navy-tint hover:text-ed-navy';
+  'inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-3 font-serif-ed text-[14px] font-semibold text-ed-ink-2 no-underline transition-colors hover:bg-ed-navy-tint hover:text-ed-navy';
 const activeClasses = 'bg-ed-navy-tint text-ed-navy';
 
 export default function Header() {
@@ -71,9 +71,14 @@ export default function Header() {
         matchPrefixes: ['/contracts'],
       },
       {
-        label: 'Transparency',
+        label: 'GAA & NEP Explorer',
         to: '/transparency',
         matchPrefixes: ['/transparency'],
+      },
+      {
+        label: 'Observations',
+        to: '/observations',
+        matchPrefixes: ['/observations'],
       },
     ],
     []

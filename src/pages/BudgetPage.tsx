@@ -8,6 +8,7 @@ import Flag from '../components/v2/ui/Flag';
 import SectionHeader from '../components/v2/ui/SectionHeader';
 import { useLanguage } from '../contexts/LanguageContext';
 import BarangayProjectTracker from '../components/BarangayProjectTracker';
+import BudgetObservationsSection from '../components/BudgetObservationsSection';
 import CoaAuditsSection from '../components/CoaAuditsSection';
 import PhilgepsProcurementSection from '../components/PhilgepsProcurementSection';
 import RegionalBudgetSection from '../components/RegionalBudgetSection';
@@ -102,7 +103,15 @@ function isValidInfraProject(item: unknown): item is InfrastructureProject {
   );
 }
 
-type BudgetTab = 'summary' | 'tracker' | 'municipal' | 'coa' | 'procurement' | 'dpwh' | 'regional';
+type BudgetTab =
+  | 'summary'
+  | 'tracker'
+  | 'municipal'
+  | 'coa'
+  | 'procurement'
+  | 'dpwh'
+  | 'regional'
+  | 'observations';
 
 const TAB_ROUTES: Record<BudgetTab, string> = {
   summary: '/',
@@ -112,6 +121,7 @@ const TAB_ROUTES: Record<BudgetTab, string> = {
   procurement: '/procurement',
   dpwh: '/contracts',
   regional: '/transparency',
+  observations: '/observations',
 };
 
 const TAB_SEO: Record<BudgetTab, { label: string; title: string; description: string }> = {
@@ -152,10 +162,16 @@ const TAB_SEO: Record<BudgetTab, { label: string; title: string; description: st
       'Searchable DPWH infrastructure contracts, project budgets, contractors, and completion status in Alcala, Pangasinan.',
   },
   regional: {
-    label: 'Project Transparency',
-    title: 'Project Transparency',
+    label: 'GAA & NEP Explorer',
+    title: 'GAA & NEP Explorer',
     description:
       'Compare FY 2027 NEP vs. House Bill and 2020–2026 Enacted GAA allocations for Alcala, Pangasinan, and nationwide LGUs.',
+  },
+  observations: {
+    label: 'Budget Observations',
+    title: 'Budget Observations & Documentary Notes',
+    description:
+      'Independent public-record review of COA audit findings, PhilGEPS procurement gaps, DPWH discrepancies, and FY 2027 NEP vs. House Bill variances.',
   },
 };
 
@@ -173,6 +189,7 @@ export default function BudgetPage() {
     if (cleanPath === '/procurement') return 'procurement';
     if (cleanPath === '/contracts' || searchParams.get('project')) return 'dpwh';
     if (cleanPath === '/transparency') return 'regional';
+    if (cleanPath === '/observations') return 'observations';
     return 'summary';
   }, [pathname, searchParams]);
 
@@ -1074,6 +1091,27 @@ export default function BudgetPage() {
               </button>
             </div>
 
+            {/* Observations Callout Strip */}
+            <div className="border border-ed-ink bg-ed-paper-2 p-5 mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <Eyebrow tone="navy">Independent Public-Record Review</Eyebrow>
+                <h3 className="font-serif-ed text-[18px] font-semibold text-ed-ink m-0 mt-1">
+                  Budget Observations &amp; Documentary Notes
+                </h3>
+                <p className="text-xs text-ed-ink-2 m-0 mt-1">
+                  Review cross-source findings across COA audit observations, PhilGEPS award-posting gaps,
+                  DPWH contract discrepancies, and FY 2027 NEP vs. House Bill variances.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('observations')}
+                className="shrink-0 border border-ed-ink bg-white hover:bg-ed-navy hover:text-white px-4 py-2.5 font-mono-ed text-[11px] font-medium uppercase tracking-[0.1em] text-ed-ink transition-colors cursor-pointer"
+              >
+                Read Observations →
+              </button>
+            </div>
+
             {/* Executive Visual Breakdown */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-px bg-ed-rule border border-ed-rule">
               <div className="bg-white p-6">
@@ -1906,6 +1944,15 @@ export default function BudgetPage() {
       {activeTab === 'procurement' && <PhilgepsProcurementSection />}
 
       {activeTab === 'regional' && <RegionalBudgetSection />}
+
+      {activeTab === 'observations' && (
+        <BudgetObservationsSection
+          dpwhDiscrepancyCount={gaaReconciliation.discrepancyCount}
+          dpwhPartialCount={gaaReconciliation.partialCount}
+          dpwhTotalCount={infrastructureProjects.length}
+          unmatchedGaaSum={gaaReconciliation.unmatchedGaaSum}
+        />
+      )}
     </Layout>
   );
 }

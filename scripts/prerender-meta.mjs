@@ -38,9 +38,15 @@ const ROUTE_META = [
   },
   {
     route: '/transparency',
-    title: 'Project Transparency | BetterAlcala Budget',
+    title: 'GAA & NEP Explorer | BetterAlcala Budget',
     description:
       'Compare FY 2027 NEP vs. House Bill and 2020–2026 Enacted GAA allocations for Alcala, Pangasinan, and nationwide LGUs.',
+  },
+  {
+    route: '/observations',
+    title: 'Budget Observations & Documentary Notes | BetterAlcala Budget',
+    description:
+      'Independent public-record review of COA audit findings, PhilGEPS procurement gaps, DPWH discrepancies, and FY 2027 NEP vs. House Bill variances.',
   },
 ];
 

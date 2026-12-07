@@ -45,9 +45,14 @@ const QUICK_JUMPS: { label: string; category: string; route: string }[] = [
     route: '/contracts',
   },
   {
-    label: 'Project Transparency (GAA & FY 2027 NEP)',
+    label: 'GAA & NEP Explorer (FY 2020–2027 National Budget)',
     category: 'Section',
     route: '/transparency',
+  },
+  {
+    label: 'Budget Observations & Documentary Notes',
+    category: 'Section',
+    route: '/observations',
   },
 ];
 
