@@ -84,6 +84,8 @@ export default function App() {
               <Route path="/budget" element={<Navigate to="/" replace />} />
               <Route path="/tracker" element={<BudgetPage />} />
               <Route path="/budgetdocs" element={<BudgetPage />} />
+              <Route path="/coa-audits" element={<BudgetPage />} />
+              <Route path="/procurement" element={<BudgetPage />} />
               <Route path="/contracts" element={<BudgetPage />} />
               <Route path="/transparency" element={<BudgetPage />} />
               <Route path="*" element={<NotFoundPage />} />

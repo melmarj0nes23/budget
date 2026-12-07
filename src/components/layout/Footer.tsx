@@ -109,6 +109,8 @@ export default function Footer() {
     { label: 'Overview Summary', href: '/' },
     { label: 'Barangay Tracker', href: '/tracker' },
     { label: 'Municipal Budget & Docs', href: '/budgetdocs' },
+    { label: 'COA Audits (2017–2025)', href: '/coa-audits' },
+    { label: 'PhilGEPS Procurement', href: '/procurement' },
     { label: 'DPWH Contracts', href: '/contracts' },
     { label: 'Project Transparency', href: '/transparency' },
     { label: 'Main Portal (betteralcala.org)', href: 'https://betteralcala.org/', external: true },

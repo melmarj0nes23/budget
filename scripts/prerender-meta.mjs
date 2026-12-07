@@ -19,6 +19,18 @@ const ROUTE_META = [
       'Approved municipal appropriations (FY 2022–2026), supplemental budgets, BLGF SRE, COA audit reports, and procurement disclosures for Alcala, Pangasinan.',
   },
   {
+    route: '/coa-audits',
+    title: 'COA Audit Opinions & Observations (FY 2017–2025) | BetterAlcala Budget',
+    description:
+      'Commission on Audit (COA) annual audit opinions and 18 audit observations for the Municipality of Alcala, Pangasinan (FY 2017–2025).',
+  },
+  {
+    route: '/procurement',
+    title: 'PhilGEPS Procurement Registry (2021–2025) | BetterAlcala Budget',
+    description:
+      'Searchable PhilGEPS bid notices and contract awards for the Municipality of Alcala, Alcala Water District, and barangays (2021–2025).',
+  },
+  {
     route: '/contracts',
     title: 'DPWH Contracts | BetterAlcala Budget',
     description:

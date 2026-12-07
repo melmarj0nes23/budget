@@ -25,12 +25,22 @@ const QUICK_JUMPS: { label: string; category: string; route: string }[] = [
     route: '/tracker',
   },
   {
-    label: 'Municipal Budget & Docs (FY 2024–2026)',
+    label: 'Municipal Budget & Docs (FY 2022–2026)',
     category: 'Section',
     route: '/budgetdocs',
   },
   {
-    label: 'DPWH Contracts (12 Infrastructure Projects)',
+    label: 'COA Audit Opinions & Observations (FY 2017–2025)',
+    category: 'Section',
+    route: '/coa-audits',
+  },
+  {
+    label: 'PhilGEPS Municipal & Barangay Procurement (2021–2025)',
+    category: 'Section',
+    route: '/procurement',
+  },
+  {
+    label: 'DPWH Contracts (39 Infrastructure Projects)',
     category: 'Section',
     route: '/contracts',
   },

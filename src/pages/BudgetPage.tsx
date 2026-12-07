@@ -102,12 +102,14 @@ function isValidInfraProject(item: unknown): item is InfrastructureProject {
   );
 }
 
-type BudgetTab = 'summary' | 'tracker' | 'municipal' | 'dpwh' | 'regional';
+type BudgetTab = 'summary' | 'tracker' | 'municipal' | 'coa' | 'procurement' | 'dpwh' | 'regional';
 
 const TAB_ROUTES: Record<BudgetTab, string> = {
   summary: '/',
   tracker: '/tracker',
   municipal: '/budgetdocs',
+  coa: '/coa-audits',
+  procurement: '/procurement',
   dpwh: '/contracts',
   regional: '/transparency',
 };
@@ -130,6 +132,18 @@ const TAB_SEO: Record<BudgetTab, { label: string; title: string; description: st
     title: 'Municipal Budget & Docs',
     description:
       'Approved municipal appropriations (FY 2022–2026), supplemental budgets, BLGF SRE, COA audit reports, and procurement disclosures for Alcala, Pangasinan.',
+  },
+  coa: {
+    label: 'COA Audit Reports',
+    title: 'COA Audit Opinions & Observations',
+    description:
+      'Commission on Audit (COA) annual audit opinions and observations for the Municipality of Alcala, Pangasinan (FY 2017–2025).',
+  },
+  procurement: {
+    label: 'PhilGEPS Procurement',
+    title: 'PhilGEPS Procurement Registry',
+    description:
+      'Searchable PhilGEPS bid notices and contract awards for the Municipality of Alcala, Alcala Water District, and barangays (2021–2025).',
   },
   dpwh: {
     label: 'DPWH Contracts',
@@ -155,6 +169,8 @@ export default function BudgetPage() {
     const cleanPath = pathname.replace(/\/+$/, '');
     if (cleanPath === '/tracker') return 'tracker';
     if (cleanPath === '/budgetdocs') return 'municipal';
+    if (cleanPath === '/coa-audits') return 'coa';
+    if (cleanPath === '/procurement') return 'procurement';
     if (cleanPath === '/contracts' || searchParams.get('project')) return 'dpwh';
     if (cleanPath === '/transparency') return 'regional';
     return 'summary';
@@ -182,6 +198,64 @@ export default function BudgetPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [nationalPayload, setNationalPayload] = useState<NationalBudgetPayload | null>(null);
   const [distYear, setDistYear] = useState<DistributionYear>('all');
+  const [coaSummary, setCoaSummary] = useState<{
+    opinionsCount: number;
+    findingsCount: number;
+    latestYear: number;
+    latestOpinion: string;
+    yearsSpan: string;
+  } | null>(null);
+  const [philgepsSummary, setPhilgepsSummary] = useState<{
+    totalRecords: number;
+    awardedCount: number;
+    totalAwardedPhp: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/data/coa-audits-alcala.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const opinions = Array.isArray(data.opinions) ? data.opinions : [];
+        const findings = Array.isArray(data.findings) ? data.findings : [];
+        const latest = opinions[0];
+        const earliest = opinions[opinions.length - 1];
+        setCoaSummary({
+          opinionsCount: opinions.length,
+          findingsCount: findings.length,
+          latestYear: latest?.fiscalYear ?? 2025,
+          latestOpinion: latest?.auditOpinion ?? 'Qualified',
+          yearsSpan:
+            earliest && latest ? `FY ${earliest.fiscalYear}–${latest.fiscalYear}` : 'FY 2017–2025',
+        });
+      })
+      .catch(() => {});
+
+    fetch('/data/philgeps-alcala.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.records)) return;
+        let awardedCount = 0;
+        let totalAwardedPhp = 0;
+        for (const r of data.records) {
+          if (r.awardee || r.awardRefNo || (typeof r.contractAmount === 'number' && r.contractAmount > 0)) {
+            awardedCount += 1;
+            totalAwardedPhp += Number(r.contractAmount) || 0;
+          }
+        }
+        setPhilgepsSummary({
+          totalRecords: data.totalRecords ?? data.records.length,
+          awardedCount,
+          totalAwardedPhp,
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -933,6 +1007,73 @@ export default function BudgetPage() {
               </div>
             </div>
 
+            {/* Highlight Row: COA Audits & PhilGEPS Procurement */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-ed-rule border border-ed-rule mb-10">
+              <button
+                type="button"
+                onClick={() => setActiveTab('coa')}
+                className="text-left bg-white hover:bg-ed-paper-2 p-6 transition-colors cursor-pointer flex flex-col justify-between border-0"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <Eyebrow tone="navy">Commission on Audit · bettergovph/coa-audits</Eyebrow>
+                    <Flag variant="outline">{coaSummary?.yearsSpan ?? 'FY 2017–2025'}</Flag>
+                  </div>
+                  <h3 className="font-serif-ed text-[20px] font-semibold text-ed-ink leading-snug mb-2">
+                    COA Audit Opinions &amp; Observations
+                  </h3>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3">
+                    <span className="font-serif-ed text-[30px] font-bold tracking-[-0.02em] text-ed-navy tabular-nums">
+                      {coaSummary ? `${coaSummary.opinionsCount} Years ${coaSummary.latestOpinion}` : '9 Years Qualified'}
+                    </span>
+                    <span className="font-mono-ed text-[11px] uppercase tracking-[0.08em] text-ed-ink-3">
+                      {coaSummary?.findingsCount ?? 18} Audit Observations Recorded
+                    </span>
+                  </div>
+                  <p className="text-xs text-ed-ink-3 m-0 leading-relaxed">
+                    Municipality of Alcala, Pangasinan COA Region I Annual Audit Reports (FY 2017–2025),
+                    including PPE, inventory, and financial reporting observations with source page citations.
+                  </p>
+                </div>
+                <span className="mt-5 pt-3 border-t border-ed-rule font-mono-ed text-[11px] font-medium uppercase tracking-[0.12em] text-ed-navy">
+                  Inspect COA Audit Findings →
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('procurement')}
+                className="text-left bg-white hover:bg-ed-paper-2 p-6 transition-colors cursor-pointer flex flex-col justify-between border-0"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <Eyebrow tone="red">PhilGEPS Open Data · bettergovph/philgeps-v2</Eyebrow>
+                    <Flag variant="navy">2021–2025</Flag>
+                  </div>
+                  <h3 className="font-serif-ed text-[20px] font-semibold text-ed-ink leading-snug mb-2">
+                    Municipal &amp; Barangay PhilGEPS Procurement
+                  </h3>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3">
+                    <span className="font-serif-ed text-[30px] font-bold tracking-[-0.02em] text-ed-red tabular-nums">
+                      {philgepsSummary ? philgepsSummary.totalRecords.toLocaleString() : '2,502'} Notices
+                    </span>
+                    <span className="font-mono-ed text-[11px] uppercase tracking-[0.08em] text-ed-ink-3">
+                      {philgepsSummary
+                        ? `${philgepsSummary.awardedCount} Awarded (${formatCompactPhp(philgepsSummary.totalAwardedPhp)})`
+                        : 'Across 9 Alcala, Pangasinan Entities'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-ed-ink-3 m-0 leading-relaxed">
+                    Searchable PhilGEPS bid notices and contract awards for the Municipality of Alcala,
+                    Alcala Water District, Barangays, and public high schools.
+                  </p>
+                </div>
+                <span className="mt-5 pt-3 border-t border-ed-rule font-mono-ed text-[11px] font-medium uppercase tracking-[0.12em] text-ed-red">
+                  Explore PhilGEPS Procurement →
+                </span>
+              </button>
+            </div>
+
             {/* Executive Visual Breakdown */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-px bg-ed-rule border border-ed-rule">
               <div className="bg-white p-6">
@@ -1514,9 +1655,6 @@ export default function BudgetPage() {
           </div>
         </Container>
       </section>
-
-      <CoaAuditsSection />
-      <PhilgepsProcurementSection />
         </>
       )}
 
@@ -1762,6 +1900,10 @@ export default function BudgetPage() {
       {activeTab === 'tracker' && (
         <BarangayProjectTracker dpwhProjects={infrastructureProjects} />
       )}
+
+      {activeTab === 'coa' && <CoaAuditsSection />}
+
+      {activeTab === 'procurement' && <PhilgepsProcurementSection />}
 
       {activeTab === 'regional' && <RegionalBudgetSection />}
     </Layout>

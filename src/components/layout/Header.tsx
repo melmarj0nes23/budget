@@ -15,7 +15,7 @@ type NavItem = {
 };
 
 const navItemBase =
-  'inline-flex items-center gap-1.5 whitespace-nowrap px-5 py-3 font-serif-ed text-base font-semibold text-ed-ink-2 no-underline transition-colors hover:bg-ed-navy-tint hover:text-ed-navy';
+  'inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-3 font-serif-ed text-[15px] font-semibold text-ed-ink-2 no-underline transition-colors hover:bg-ed-navy-tint hover:text-ed-navy';
 const activeClasses = 'bg-ed-navy-tint text-ed-navy';
 
 export default function Header() {
@@ -41,7 +41,7 @@ export default function Header() {
   const navItems: NavItem[] = useMemo(
     () => [
       {
-        label: 'Overview Summary',
+        label: 'Overview',
         to: '/',
         matchPrefixes: ['/', '/budget'],
       },
@@ -51,9 +51,19 @@ export default function Header() {
         matchPrefixes: ['/tracker'],
       },
       {
-        label: 'Municipal Budget & Docs',
+        label: 'Budget & Docs',
         to: '/budgetdocs',
         matchPrefixes: ['/budgetdocs'],
+      },
+      {
+        label: 'COA Audits',
+        to: '/coa-audits',
+        matchPrefixes: ['/coa-audits'],
+      },
+      {
+        label: 'Procurement',
+        to: '/procurement',
+        matchPrefixes: ['/procurement'],
       },
       {
         label: 'DPWH Contracts',
@@ -61,7 +71,7 @@ export default function Header() {
         matchPrefixes: ['/contracts'],
       },
       {
-        label: 'Project Transparency',
+        label: 'Transparency',
         to: '/transparency',
         matchPrefixes: ['/transparency'],
       },
