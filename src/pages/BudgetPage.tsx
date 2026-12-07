@@ -8,6 +8,8 @@ import Flag from '../components/v2/ui/Flag';
 import SectionHeader from '../components/v2/ui/SectionHeader';
 import { useLanguage } from '../contexts/LanguageContext';
 import BarangayProjectTracker from '../components/BarangayProjectTracker';
+import CoaAuditsSection from '../components/CoaAuditsSection';
+import PhilgepsProcurementSection from '../components/PhilgepsProcurementSection';
 import RegionalBudgetSection from '../components/RegionalBudgetSection';
 import { openDpwhPopup } from '../lib/utils';
 import { SourceCitationBox, VerificationBadge } from '../components/VerificationBadge';
@@ -1474,11 +1476,12 @@ export default function BudgetPage() {
                     Commission on Audit (COA Region I)
                   </td>
                   <td className="py-3.5 px-4">
-                    CY 2022–2025 Executive Summary PDFs extracted (Qualified Opinion across all 4
-                    years; ₱0.00 ending suspensions/disallowances) via{' '}
+                    CY 2017–2025 COA Audit Opinions (Qualified) &amp; 18 audit observations extracted
+                    via{' '}
                     <a href="https://www.coa.gov.ph/" target="_blank" rel="noopener noreferrer" className="text-ed-navy hover:underline">
                       coa.gov.ph
-                    </a>
+                    </a>{' '}
+                    &amp; BetterGov COA Audits
                   </td>
                   <td className="py-3.5 px-4">
                     <Flag variant="navy">Verified</Flag>
@@ -1487,11 +1490,11 @@ export default function BudgetPage() {
                 <tr>
                   <td className="py-3.5 px-4 font-medium text-ed-ink">Municipal Procurement Notices &amp; Bids</td>
                   <td className="py-3.5 px-4">
-                    BAC Alcala / Alcala Water District / PhilGEPS
+                    BAC Alcala / Alcala Water District / Barangays / PhilGEPS
                   </td>
                   <td className="py-3.5 px-4">
-                    LGU &amp; Water District notices (e.g. Brgy. Vacante MPB, VFD/water metering)
-                    published via{' '}
+                    2,502 PhilGEPS bid notices &amp; contract awards (2021–2025) extracted for Alcala,
+                    Pangasinan via{' '}
                     <a
                       href="https://notices.philgeps.gov.ph/"
                       target="_blank"
@@ -1499,11 +1502,11 @@ export default function BudgetPage() {
                       className="text-ed-navy hover:underline"
                     >
                       PhilGEPS
-                    </a>
-                    ; bulk 20% DF extraction pending
+                    </a>{' '}
+                    &amp; BetterGov PhilGEPS v2
                   </td>
                   <td className="py-3.5 px-4">
-                    <VerificationBadge status="Needs Review" />
+                    <Flag variant="navy">Verified</Flag>
                   </td>
                 </tr>
               </tbody>
@@ -1511,6 +1514,9 @@ export default function BudgetPage() {
           </div>
         </Container>
       </section>
+
+      <CoaAuditsSection />
+      <PhilgepsProcurementSection />
         </>
       )}
 
