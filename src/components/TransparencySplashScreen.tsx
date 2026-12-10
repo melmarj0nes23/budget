@@ -27,8 +27,8 @@ export default function TransparencySplashScreen({
           aria-hidden="true"
         />
         <img
-          src="/assets/images/logo/alcala-seal-v2.png"
-          alt="Official Seal of Alcala, Pangasinan"
+          src="/assets/images/logo/alcala-logo.png"
+          alt="BetterAlcala Emblem — Alcala, Pangasinan"
           width={72}
           height={72}
           className="relative h-18 w-18 object-contain"

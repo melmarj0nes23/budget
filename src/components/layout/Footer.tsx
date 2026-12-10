@@ -147,12 +147,12 @@ export default function Footer() {
               className="inline-flex items-center gap-3 no-underline"
             >
               <img
-                src="/assets/images/logo/alcala-seal-v2.png"
-                alt="BetterAlcala logo"
+                src="/assets/images/logo/alcala-logo.png"
+                alt="BetterAlcala Emblem — Alcala, Pangasinan"
                 width={44}
                 height={44}
                 loading="lazy"
-                className="block h-11 w-11 object-contain"
+                className="block h-11 w-11 object-contain bg-white p-1"
               />
               <span className="flex flex-col leading-none">
                 <span className="font-serif-ed text-xl font-bold tracking-[-0.02em] text-white">

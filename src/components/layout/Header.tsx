@@ -179,8 +179,8 @@ export default function Header() {
               className="inline-flex items-center gap-3 no-underline"
             >
               <img
-                src="/assets/images/logo/alcala-seal-v2.png"
-                alt="Official Seal of the Municipality of Alcala — BetterAlcala Logo"
+                src="/assets/images/logo/alcala-logo.png"
+                alt="BetterAlcala Emblem — Alcala, Pangasinan"
                 width={48}
                 height={48}
                 className="block h-12 w-12 object-contain max-md:h-9 max-md:w-9"
